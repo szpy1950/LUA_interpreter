@@ -428,28 +428,28 @@ class ParserTest extends AnyFunSuite {
     val ast = parse("function foo() end")
     val stat = ast.block.stats.head.asInstanceOf[FunctionStat]
     assert(stat.name.names.head == "foo")
-    assert(stat.body.params.isEmpty)
+    assert(stat.body.paramsList.isEmpty)
   }
 
   test("function: with params") {
     val ast = parse("function foo(a, b) end")
     val stat = ast.block.stats.head.asInstanceOf[FunctionStat]
-    assert(stat.body.params.length == 2)
-    assert(stat.body.params(0) == "a")
-    assert(stat.body.params(1) == "b")
+    assert(stat.body.paramsList.length == 2)
+    assert(stat.body.paramsList(0) == "a")
+    assert(stat.body.paramsList(1) == "b")
   }
 
   test("function: with vararg") {
     val ast = parse("function foo(...) end")
     val stat = ast.block.stats.head.asInstanceOf[FunctionStat]
-    assert(stat.body.vararg)
+    assert(stat.body.hasVararg)
   }
 
   test("function: with params and vararg") {
     val ast = parse("function foo(a, b, ...) end")
     val stat = ast.block.stats.head.asInstanceOf[FunctionStat]
-    assert(stat.body.params.length == 2)
-    assert(stat.body.vararg)
+    assert(stat.body.paramsList.length == 2)
+    assert(stat.body.hasVararg)
   }
 
   test("function: method syntax") {
@@ -652,7 +652,7 @@ class ParserTest extends AnyFunSuite {
     val ast = parseFile("lua_programs/test_function.lua")
     val func = ast.block.stats(0).asInstanceOf[FunctionStat]
     assert(func.name.names.head == "add")
-    assert(func.body.params.length == 2)
+    assert(func.body.paramsList.length == 2)
   }
 
   test("file: test_table.lua") {

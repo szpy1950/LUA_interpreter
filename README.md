@@ -1,20 +1,37 @@
 # Lua Interpreter
 
-TODO: brief description
+A Lua interpreter written in Scala. Parses and executes Lua code.
 
-## About
+## Requirements
 
-TODO: what the project does
+- Scala 3
+- sbt
 
-## Setup
+## Quick Start
 
-TODO: how to compile and run
+```bash
+# compile
+sbt compile
 
-## Docs
+# run with a lua file
+sbt "run lua_programs/your_file.lua"
+```
 
-- [User Guide](USER_GUIDE.md)
-- [Developer Guide](DEVELOPER_GUIDE.md)
+## What it does
 
-## Contributing
+1. Reads a `.lua` file
+2. Tokenizes the code
+3. Parses into AST (Abstract Syntax Tree)
+4. Saves AST as JSON in `JSON_output/`
+5. Executes the code
 
-TODO: how to contribute
+## Documentation
+
+- [User Guide](USER_GUIDE.md) - how to use
+- [Developer Guide](DEVELOPER_GUIDE.md) - how the code works
+
+## Tests
+
+```bash
+sbt test
+```

@@ -35,15 +35,10 @@ case class LuaBool(v: Boolean) extends LuaVal
 case class LuaNum(v: Double) extends LuaVal
 case class LuaStr(v: String) extends LuaVal
 case class LuaTable(map: mutable.Map[LuaVal, LuaVal]) extends LuaVal
-case class LuaFunc(params: List[String], vararg: Boolean, body: Block, closure: Env) extends LuaVal
+case class LuaFunc(paramsList: List[String], hasVararg: Boolean, body: Block, closure: Env) extends LuaVal
 case class LuaBuiltin(name: String, fn: List[LuaVal] => List[LuaVal]) extends LuaVal
 
-class EvalError(msg: String) extends Exception(msg)
-
-class ReturnException(val values: List[LuaVal]) extends Exception
-
-/** Used to handle break statements, caught in loops */
-class BreakException extends Exception
+// Error classes are defined in Errors.scala
 
 /**
  * Environment for variable scoping in Lua
@@ -108,7 +103,7 @@ object Eval {
       // println("varexp " + v)
       evalVar(v, env)
     case TableConstructor(fields) => evalTable(fields, env)
-    case FunctionDefExp(body) => LuaFunc(body.params, body.vararg, body.block, env)
+    case FunctionDefExp(body) => LuaFunc(body.paramsList, body.hasVararg, body.block, env)
     case FunctionCallExp(call) =>
       val results = evalCall(call, env)
       // println("call result " + results)
@@ -241,12 +236,12 @@ object Eval {
     case IndexVar(prefix, index) =>
       eval(prefix, env) match {
         case LuaTable(m) => m(eval(index, env)) = value
-        case _ => throw new EvalError("tried to index something that isnt a table")
+        case _ => throw NotATable("index")
       }
     case DotVar(prefix, name) =>
       eval(prefix, env) match {
         case LuaTable(m) => m(LuaStr(name)) = value
-        case _ => throw new EvalError("tried to index something that isnt a table")
+        case _ => throw NotATable("index")
       }
   }
 
@@ -278,17 +273,17 @@ object Eval {
 
     // println("func is " + func)
     func match {
-      case LuaFunc(params, vararg, body, closure) =>
+      case LuaFunc(paramsList, hasVararg, body, closure) =>
         val funcEnv = closure.child()
-        // println("params " + params + " args " + args)
+        // println("paramsList " + paramsList + " args " + args)
         var i = 0
-        for (p <- params) {
+        for (p <- paramsList) {
           if (i < args.length) funcEnv.define(p, args(i))
           else funcEnv.define(p, LuaNil)
           i += 1
         }
-        if (vararg) {
-          val extra = args.drop(params.length)
+        if (hasVararg) {
+          val extra = args.drop(paramsList.length)
           val vt = mutable.Map[LuaVal, LuaVal]()
           var j = 0
           for (v <- extra) {
@@ -304,7 +299,7 @@ object Eval {
           case r: ReturnException => r.values
         }
       case LuaBuiltin(_, fn) => fn(args)
-      case _ => throw new EvalError("can't call this, not a function")
+      case _ => throw NotAFunction()
     }
   }
 
@@ -323,10 +318,10 @@ object Eval {
         var len = 0
         while (m.contains(LuaNum(len + 1))) len += 1
         LuaNum(len)
-      case _ => throw new EvalError("can only get length of string or table")
+      case _ => throw TypeError("string or table for length", v.show)
     }
     case "~" => LuaNum(~toNum(v).toLong)
-    case _ => throw new EvalError(s"unknown unary op: $op")
+    case _ => throw ArithmeticError(s"unknown unary op: $op")
   }
 
   /**
@@ -373,7 +368,7 @@ object Eval {
         case "~" => LuaNum(toNum(lv).toLong ^ toNum(rv).toLong)
         case "<<" => LuaNum(toNum(lv).toLong << toNum(rv).toInt)
         case ">>" => LuaNum(toNum(lv).toLong >> toNum(rv).toInt)
-        case _ => throw new EvalError(s"unknown binary op: $op")
+        case _ => throw ArithmeticError(s"unknown binary op: $op")
       }
   }
 
@@ -490,10 +485,10 @@ object Eval {
         while (cont) {
           val results = iter match {
             case LuaBuiltin(_, fn) => fn(List(state, ctrl))
-            case LuaFunc(params, _, body, closure) =>
+            case LuaFunc(paramsList, _, body, closure) =>
               val funcEnv = closure.child()
-              if (params.nonEmpty) funcEnv.define(params.head, state)
-              if (params.length > 1) funcEnv.define(params(1), ctrl)
+              if (paramsList.nonEmpty) funcEnv.define(paramsList.head, state)
+              if (paramsList.length > 1) funcEnv.define(paramsList(1), ctrl)
               try { execBlock(body, funcEnv); List() }
               catch { case r: ReturnException => r.values }
             case _ => List()
@@ -515,7 +510,7 @@ object Eval {
       } catch { case _: BreakException => }
 
     case FunctionStat(funcName, body) =>
-      val func = LuaFunc(body.params, body.vararg, body.block, env)
+      val func = LuaFunc(body.paramsList, body.hasVararg, body.block, env)
       if (funcName.names.length == 1 && funcName.method.isEmpty) {
         env.set(funcName.names.head, func)
       } else {
@@ -536,7 +531,7 @@ object Eval {
           case LuaTable(m) =>
             val actualFunc = if (funcName.method.isDefined) {
               // method syntax adds implicit self parameter
-              LuaFunc("self" :: body.params, body.vararg, body.block, env)
+              LuaFunc("self" :: body.paramsList, body.hasVararg, body.block, env)
             } else func
             m(LuaStr(lastName)) = actualFunc
           case _ =>
@@ -544,10 +539,12 @@ object Eval {
       }
 
     case LocalFunctionStat(name, body) =>
-      env.define(name, LuaFunc(body.params, body.vararg, body.block, env))
+      env.define(name, LuaFunc(body.paramsList, body.hasVararg, body.block, env))
 
     case DoStat(block) => execBlock(block, env.child())
     case BreakStat() => throw new BreakException()
+    case GotoStat(name) => throw NotImplemented(s"goto $name")
+    case LabelStat(name) => throw NotImplemented(s"label ::$name::")
   }
 
   /** In Lua only nil and false are falsy, everything else is true */
@@ -563,20 +560,20 @@ object Eval {
     case LuaStr(s) =>
       val parsed = s.toDoubleOption
       if (parsed.isDefined) parsed.get
-      else throw new EvalError(s"can't convert '$s' to number")
-    case _ => throw new EvalError("expected a number")
+      else throw TypeError("number", s"string '$s'")
+    case _ => throw TypeError("number", v.show)
   }
 
   def toStr(v: LuaVal): String = v match {
     case LuaStr(s) => s
     case LuaNum(n) => if (n == n.toLong) n.toLong.toString else n.toString
-    case _ => throw new EvalError("expected string or number for concatenation")
+    case _ => throw TypeError("string or number for concatenation", v.show)
   }
 
   def compare(a: LuaVal, b: LuaVal): Int = (a, b) match {
     case (LuaNum(x), LuaNum(y)) => x.compare(y)
     case (LuaStr(x), LuaStr(y)) => x.compare(y)
-    case _ => throw new EvalError("can only compare numbers with numbers or strings with strings")
+    case _ => throw ComparisonError(a.show, b.show)
   }
 
   /**
@@ -639,7 +636,7 @@ object Eval {
 
     env.define("error", LuaBuiltin("error", args => {
       val msg = if (args.length > 0) args(0).show else "error"
-      throw new EvalError(msg)
+      throw UserError(msg)
     }))
 
     env

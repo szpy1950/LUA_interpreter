@@ -36,7 +36,6 @@ class Parser() {
    * block ::= {stat} [retstat]
    */
   def parseBlock(): Block = {
-    // println("in parseBlock")
     val stats = ListBuffer[Stat]()
     while (lookahead != null && !isBlockEnd() && lookahead.kind != "RETURN") {
       val stat = parseStat()
@@ -49,7 +48,6 @@ class Parser() {
   }
 
   def parseRetstat(): Option[RetStat] = {
-    // println("retstat")
     if (lookahead != null && lookahead.kind == "RETURN") {
       eat("RETURN")
       val exps = if (lookahead != null && !isBlockEnd() && lookahead.kind != "SEMICOLON") {
@@ -71,16 +69,8 @@ class Parser() {
     }
   }
 
-  def isKeyword(s: String): Boolean = {
-    val keywords = Set("and", "break", "do", "else", "elseif", "end", "false",
-      "for", "function", "goto", "if", "in", "local", "nil", "not", "or",
-      "repeat", "return", "then", "true", "until", "while")
-    keywords.contains(s)
-  }
-
   def parseStat(): Stat = {
     if (lookahead == null) return null
-    // println(s"parseStat: ${lookahead.kind}")
 
     lookahead.kind match {
       case "SEMICOLON" =>
@@ -142,140 +132,174 @@ class Parser() {
     LabelStat(name)
   }
 
-  // parses: varlist '=' explist | functioncall
-
   /**
-   * This handles the ambiguity between assignment and function call
-   * Both start witth a prefixep. The solution is to parse that first, then
-   * check what comes next. '=' ( assignment ) or ',' ( function call )
+   * stat ::= varlist '=' explist | functioncall
    *
+   * Handles the ambiguity between assignment and function call.
+   * Both start with a prefixexp, so we parse that first,
+   * then check what comes next to determine which it is.
    */
   def parseAssignOrCall(): Stat = {
-    // println("parseAssignOrCall")
-    val first = parsePrefixexp()
-    // println("first " + first)
-    first match {
-      case FunctionCallExp(fc) =>
-        // check if more vars or assignment
-        if (lookahead != null && lookahead.kind == "COMMA") {
-          throw new Exception("cannot assign to function call")
-        } else if (lookahead != null && lookahead.kind == "ASSIGN") {
-          throw new Exception("cannot assign to function call")
-        } else {
-          FunctionCallStat(fc)
-        }
-      case VarExp(v) =>
-        if (lookahead != null && lookahead.kind == "COMMA") {
-          // varlist = explist
-          val vars = ListBuffer[Var](v)
-          while (lookahead != null && lookahead.kind == "COMMA") {
-            eat("COMMA")
-            val next = parsePrefixexp()
-            next match {
-              case VarExp(v2) => vars += v2
-              case _ => throw new Exception("expected var in varlist")
-            }
-          }
-          eat("ASSIGN")
-          val exps = parseExpList()
-          AssignStat(vars.toList, exps)
-        } else if (lookahead != null && lookahead.kind == "ASSIGN") {
-          // single var = explist
-          eat("ASSIGN")
-          val exps = parseExpList()
-          AssignStat(List(v), exps)
-        } else {
-          throw new Exception("expected assignment or function call")
-        }
+    val prefix = parsePrefixexp()
+
+    prefix match {
+      case FunctionCallExp(fc) => FunctionCallStat(fc)  // stat ::= functioncall
+      case VarExp(v) => parseAssignment(v)              // stat ::= varlist '=' explist
       case _ =>
-        throw new Exception("expected var or function call")
+        throw InvalidSyntax("expected var or function call")
     }
   }
 
   /**
-   * from LUA BNF:
+   * varlist '=' explist
+   */
+  def parseAssignment(firstVar: Var): AssignStat = {
+    val vars = parseVarList(firstVar)
+    eat("ASSIGN")
+    val exps = parseExpList()
+    AssignStat(vars, exps)
+  }
+
+  /**
+   * varlist ::= var {',' var}
+   */
+  def parseVarList(firstVar: Var): List[Var] = {
+    val vars = ListBuffer[Var]()
+    vars += firstVar
+
+    while (lookahead != null && lookahead.kind == "COMMA") {
+      eat("COMMA")
+      val next = parsePrefixexp()
+      next match {
+        case VarExp(v) => vars += v
+        case _ => throw InvalidSyntax("expected var in varlist")
+      }
+    }
+
+    vars.toList
+  }
+
+  /**
    * prefixexp ::= var | functioncall | '(' exp ')'
-   * var ::= Name | prefixexp '[' exp ']' | prefixexp '.' Name
    *
-   * Parses the base (a Name or a parenthesized expression) and then continues parsing any suffixes
+   * Left recursion is handled by parsing base first, then suffixes.
    */
   def parsePrefixexp(): Exp = {
-    // println("prefix")
-    val base = if (lookahead.kind == "LPAREN") {
+    val base = parsePrefixexpBase()
+    parsePrefixexpSuffixes(base)
+  }
+
+  /**
+   * Base cases for prefixexp: '(' exp ')' | Name
+   */
+  def parsePrefixexpBase(): Exp = {
+    if (lookahead.kind == "LPAREN") {
       eat("LPAREN")
       val exp = parseExp()
       eat("RPAREN")
       ParenExp(exp)
     } else {
-      val name = eat("NAME").value
-      VarExp(NameVar(name))
+      VarExp(NameVar(eat("NAME").value))
     }
-    parsePrefixexpSuffixes(base)
   }
 
   /**
-   * After we get the base, we check if there are more things after it like dots or brackets.
-   * We keep going recursively until nothing more follows.
-   *
-   * Handles suffix chains for prefixexp:
-   * - '.' Name
-   * - '[' exp ']'
-   * - args
-   * - ':' Name args
-   *
-   * from LUA BNF
-   * args ::= '(' [explist] ')' | tableconstructor | LiteralString
+   * Handles suffix chains for prefixexp
    */
   def parsePrefixexpSuffixes(prefix: Exp): Exp = {
     if (lookahead == null) return prefix
 
     lookahead.kind match {
-      case "DOT" =>
-        eat("DOT")
-        val name = eat("NAME").value
-        parsePrefixexpSuffixes(VarExp(DotVar(prefix, name)))
-
-      case "LBRACKET" =>
-        eat("LBRACKET")
-        val index = parseExp()
-        eat("RBRACKET")
-        parsePrefixexpSuffixes(VarExp(IndexVar(prefix, index)))
-
-      case "LPAREN" =>
-        eat("LPAREN")
-        val args = if (lookahead.kind != "RPAREN") parseExpList() else List()
-        eat("RPAREN")
-        parsePrefixexpSuffixes(FunctionCallExp(FunctionCall(prefix, None, args)))
-
-      case "COLON" =>
-        eat("COLON")
-        val method = eat("NAME").value
-        eat("LPAREN")
-        val args = if (lookahead.kind != "RPAREN") parseExpList() else List()
-        eat("RPAREN")
-        parsePrefixexpSuffixes(FunctionCallExp(FunctionCall(prefix, Some(method), args)))
-
-      case "LBRACE" =>
-        val table = parseTableConstructor()
-        parsePrefixexpSuffixes(FunctionCallExp(FunctionCall(prefix, None, List(table))))
-
-      case "STRING" =>
-        val str = eat("STRING").value
-        parsePrefixexpSuffixes(FunctionCallExp(FunctionCall(prefix, None, List(LiteralString(str)))))
-
-      case _ =>
-        prefix
+      case "DOT"      => parsePrefixexpSuffixes(parseDotVar(prefix))
+      case "LBRACKET" => parsePrefixexpSuffixes(parseIndexVar(prefix))
+      case "LPAREN"   => parsePrefixexpSuffixes(parseFunctionCall(prefix))
+      case "COLON"    => parsePrefixexpSuffixes(parseMethodCall(prefix))
+      case "LBRACE"   => parsePrefixexpSuffixes(parseTableArgCall(prefix))
+      case "STRING"   => parsePrefixexpSuffixes(parseStringArgCall(prefix))
+      case _          => prefix
     }
   }
 
-  def parseNameList(): List[String] = {
-    // println("namelist")
-    val names = ListBuffer(eat("NAME").value)
-    while (lookahead != null && lookahead.kind == "COMMA") {
+  /**
+   * var ::= prefixexp '.' Name
+   */
+  def parseDotVar(prefix: Exp): Exp = {
+    eat("DOT")
+    val name = eat("NAME").value
+    VarExp(DotVar(prefix, name))
+  }
+
+  /**
+   * var ::= prefixexp '[' exp ']'
+   */
+  def parseIndexVar(prefix: Exp): Exp = {
+    eat("LBRACKET")
+    val index = parseExp()
+    eat("RBRACKET")
+    VarExp(IndexVar(prefix, index))
+  }
+
+  /**
+   * functioncall ::= prefixexp args
+   * args ::= '(' [explist] ')'
+   */
+  def parseFunctionCall(prefix: Exp): Exp = {
+    eat("LPAREN")
+    val args = if (lookahead.kind != "RPAREN") parseExpList() else List()
+    eat("RPAREN")
+    FunctionCallExp(FunctionCall(prefix, None, args))
+  }
+
+  /**
+   * functioncall ::= prefixexp ':' Name args
+   */
+  def parseMethodCall(prefix: Exp): Exp = {
+    eat("COLON")
+    val method = eat("NAME").value
+    eat("LPAREN")
+    val args = if (lookahead.kind != "RPAREN") parseExpList() else List()
+    eat("RPAREN")
+    FunctionCallExp(FunctionCall(prefix, Some(method), args))
+  }
+
+  /**
+   * functioncall ::= prefixexp args
+   * args ::= tableconstructor
+   */
+  def parseTableArgCall(prefix: Exp): Exp = {
+    val table = parseTableConstructor()
+    FunctionCallExp(FunctionCall(prefix, None, List(table)))
+  }
+
+  /**
+   * functioncall ::= prefixexp args
+   * args ::= LiteralString
+   */
+  def parseStringArgCall(prefix: Exp): Exp = {
+    val str = eat("STRING").value
+    FunctionCallExp(FunctionCall(prefix, None, List(LiteralString(str))))
+  }
+
+  /**
+   * namelist ::= Name {',' Name}
+   *
+   * If hadTrailingComma is true, a comma was consumed but no NAME followed
+   */
+  def parseNameList(): (List[String], Boolean) = {
+    val names = ListBuffer[String]()
+    names += eat("NAME").value
+    var hadTrailingComma = false
+
+    while (lookahead != null && lookahead.kind == "COMMA" && !hadTrailingComma) {
       eat("COMMA")
-      names += eat("NAME").value
+      if (lookahead != null && lookahead.kind == "NAME") {
+        names += eat("NAME").value
+      } else {
+        hadTrailingComma = true
+      }
     }
-    names.toList
+
+    (names.toList, hadTrailingComma)
   }
 
   /**
@@ -331,11 +355,11 @@ class Parser() {
   }
 
   def parseCompareExp(): Exp = {
-    var left = parseConcatExp()
+    var left = parseBitwiseOr()
     while (lookahead != null && isCompareOp()) {
       val op = lookahead.value
       eat(lookahead.kind)
-      left = BinopExp(left, op, parseConcatExp())
+      left = BinopExp(left, op, parseBitwiseOr())
     }
     left
   }
@@ -345,6 +369,55 @@ class Parser() {
       case "LT" | "GT" | "LE" | "GE" | "EQ" | "NE" => true
       case _ => false
     }
+  }
+
+  /**
+   * Bitwise OR: '|'
+   */
+  def parseBitwiseOr(): Exp = {
+    var left = parseBitwiseXor()
+    while (lookahead != null && lookahead.kind == "PIPE") {
+      eat("PIPE")
+      left = BinopExp(left, "|", parseBitwiseXor())
+    }
+    left
+  }
+
+  /**
+   * Bitwise XOR: '~' (binary)
+   */
+  def parseBitwiseXor(): Exp = {
+    var left = parseBitwiseAnd()
+    while (lookahead != null && lookahead.kind == "TILDE") {
+      eat("TILDE")
+      left = BinopExp(left, "~", parseBitwiseAnd())
+    }
+    left
+  }
+
+  /**
+   * Bitwise AND: '&'
+   */
+  def parseBitwiseAnd(): Exp = {
+    var left = parseShift()
+    while (lookahead != null && lookahead.kind == "AMPERSAND") {
+      eat("AMPERSAND")
+      left = BinopExp(left, "&", parseShift())
+    }
+    left
+  }
+
+  /**
+   * Bit shifts: '<<' '>>'
+   */
+  def parseShift(): Exp = {
+    var left = parseConcatExp()
+    while (lookahead != null && (lookahead.kind == "SHL" || lookahead.kind == "SHR")) {
+      val op = lookahead.value
+      eat(lookahead.kind)
+      left = BinopExp(left, op, parseConcatExp())
+    }
+    left
   }
 
   /**
@@ -628,39 +701,37 @@ class Parser() {
   }
 
   /**
-   * Parses the parameters and the body of a function. Can have vararg at the end.
-   *
-   * from LUA BNF:
-   * funcbody ::= '(' [parlist] ')' block 'end'
    * parlist ::= namelist [',' '...'] | '...'
    */
-  def parseFuncBody(): FuncBody = {
-    // println("parseFuncBody")
-    eat("LPAREN")
-    val params = ListBuffer[String]()
-    var vararg = false
-    if (lookahead != null && lookahead.kind != "RPAREN") {
-      if (lookahead.kind == "DOTDOTDOT") {
+  def parseParlist(): (List[String], Boolean) = {
+    if (lookahead == null || lookahead.kind == "RPAREN") {
+      (List(), false)
+    } else if (lookahead.kind == "DOTDOTDOT") {
+      // parlist ::= '...'
+      eat("DOTDOTDOT")
+      (List(), true)
+    } else {
+      // parlist ::= namelist [',' '...']
+      val (names, hadTrailingComma) = parseNameList()
+      if (hadTrailingComma) {
         eat("DOTDOTDOT")
-        vararg = true
+        (names, true)
       } else {
-        params += eat("NAME").value
-        while (lookahead != null && lookahead.kind == "COMMA") {
-          eat("COMMA")
-          if (lookahead.kind == "DOTDOTDOT") {
-            eat("DOTDOTDOT")
-            vararg = true
-          } else {
-            params += eat("NAME").value
-          }
-        }
+        (names, false)
       }
     }
+  }
+
+  /**
+   * funcbody ::= '(' [parlist] ')' block 'end'
+   */
+  def parseFuncBody(): FuncBody = {
+    eat("LPAREN")
+    val (paramsList, hasVararg) = parseParlist()
     eat("RPAREN")
-    // println("params " + params)
     val block = parseBlock()
     eat("END")
-    FuncBody(params.toList, vararg, block)
+    FuncBody(paramsList, hasVararg, block)
   }
 
   def parseLocal(): Stat = {
@@ -694,7 +765,6 @@ class Parser() {
   }
 
   def parseRepeat(): RepeatStat = {
-    // println("repeat")
     eat("REPEAT")
     val block = parseBlock()
     eat("UNTIL")
@@ -767,10 +837,10 @@ class Parser() {
   def eat(tokenType: String): Token = {
     val token = lookahead
     if (token == null) {
-      throw new Exception("unexpected end of input")
+      throw UnexpectedEndOfInput()
     }
     if (token.kind != tokenType) {
-      throw new Exception("expected " + tokenType + " but got " + token.kind)
+      throw UnexpectedToken(tokenType, token.kind)
     }
     lookahead = tokenizer.getNextToken()
     token

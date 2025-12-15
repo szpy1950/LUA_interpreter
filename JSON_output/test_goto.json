@@ -1,0 +1,10 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "GotoStat",
+        "name": "foo"
+      }
+    ]
+  }
+}

@@ -10,11 +10,11 @@
           "method": null
         },
         "body": {
-          "params": [
+          "paramsList": [
             "a",
             "b"
           ],
-          "vararg": false,
+          "hasVararg": false,
           "block": {
             "stats": [],
             "retstat": {

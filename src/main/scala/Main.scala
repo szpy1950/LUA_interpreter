@@ -58,10 +58,11 @@ object Main {
     try {
       Eval.execBlock(ast.block, env)
     } catch {
-      /** There are two types of errors: EvalError ( Lua runtime errors ) and
-       * general exceptions ( parser errors )
+      /** Errors are now typed - see Errors.scala for hierarchy:
+       * - TokenizerError, ParseError (syntax)
+       * - EvalException: NotAFunction, NotATable, TypeError, etc. (runtime)
        */
-      case e: EvalError => println(s"Error: ${e.getMessage}")
+      case e: LuaError => println(s"Error: ${e.getMessage}")
       case e: Exception => println(s"Error: ${e.getMessage}")
     }
   }

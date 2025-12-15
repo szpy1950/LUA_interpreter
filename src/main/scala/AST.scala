@@ -90,7 +90,7 @@ case class ElseIf(condition: Exp, block: Block) derives ReadWriter
 case class FuncName(names: List[String], method: Option[String]) derives ReadWriter
 
 // funcbody ::= ‘(’ [parlist] ‘)’ block end
-case class FuncBody(params: List[String], vararg: Boolean, block: Block) derives ReadWriter
+case class FuncBody(paramsList: List[String], hasVararg: Boolean, block: Block) derives ReadWriter
 
 // functioncall ::= prefixexp args | prefixexp ‘:’ Name args
 case class FunctionCall(prefix: Exp, method: Option[String], args: List[Exp]) derives ReadWriter

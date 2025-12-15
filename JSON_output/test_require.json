@@ -1,0 +1,25 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "FunctionCallStat",
+        "call": {
+          "prefix": {
+            "$type": "VarExp",
+            "v": {
+              "$type": "NameVar",
+              "name": "require"
+            }
+          },
+          "method": null,
+          "args": [
+            {
+              "$type": "LiteralString",
+              "value": "foo"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

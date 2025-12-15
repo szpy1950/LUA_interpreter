@@ -241,11 +241,11 @@
         "$type": "LocalFunctionStat",
         "name": "add",
         "body": {
-          "params": [
+          "paramsList": [
             "x",
             "y"
           ],
-          "vararg": false,
+          "hasVararg": false,
           "block": {
             "stats": [],
             "retstat": {
