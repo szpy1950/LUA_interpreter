@@ -45,25 +45,6 @@
             "$type": "VarExp",
             "v": {
               "$type": "NameVar",
-              "name": "error"
-            }
-          },
-          "method": null,
-          "args": [
-            {
-              "$type": "LiteralString",
-              "value": "hello"
-            }
-          ]
-        }
-      },
-      {
-        "$type": "FunctionCallStat",
-        "call": {
-          "prefix": {
-            "$type": "VarExp",
-            "v": {
-              "$type": "NameVar",
               "name": "print"
             }
           },

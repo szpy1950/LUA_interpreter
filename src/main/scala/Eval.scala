@@ -1,4 +1,6 @@
 /**
+ * SPDX-License-Identifier: MIT
+ *
  * Sources:
  *
  * Based on the Tutorial "Episode 1: A basic expression evaluator" Youtube video series:
