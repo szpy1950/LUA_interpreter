@@ -11,6 +11,24 @@ Example:
 sbt "run lua_programs/hello.lua"
 ```
 
+## Build Executable
+
+Add to `project/plugins.sbt`:
+```scala
+addSbtPlugin("com.github.sbt" % "sbt-native-packager" % "1.10.0")
+```
+
+Add to `build.sbt`:
+```scala
+enablePlugins(JavaAppPackaging)
+```
+
+Then run:
+```bash
+sbt stage
+./target/universal/stage/bin/lua-interpreter file.lua
+```
+
 ## Supported Features
 
 **Values:**
@@ -85,12 +103,30 @@ The AST is saved as JSON in `JSON_output/` folder.
 
 ## Errors
 
-Parse errors show what token was expected:
+The interpreter provides clear error messages at each stage:
+
+**Tokenizer errors** (invalid characters):
 ```
-expected NAME but got NUMBER
+Tokenizer error: unexpected character '@' at position 5
 ```
 
-Runtime errors show what went wrong:
+**Parse errors** (syntax problems):
 ```
-attempt to call nil value
+expected NAME but got NUMBER
+unexpected end of input
 ```
+
+**Runtime errors** (execution problems):
+```
+attempt to call a non-function value
+attempt to index a non-table value
+attempt to compare string with number
+```
+
+**User errors** (from `error()` function):
+```
+error("something went wrong")
+```
+
+---
+<sub>Documentation partially written with assistance from Claude AI.</sub>

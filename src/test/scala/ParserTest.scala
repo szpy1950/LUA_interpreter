@@ -628,46 +628,62 @@ class ParserTest extends AnyFunSuite {
   }
 
   // ============================================================================
-  // FILE TESTS (regression)
+  // ADDITIONAL COVERAGE TESTS
   // ============================================================================
 
-  test("file: test_if.lua") {
-    val ast = parseFile("lua_programs/test_if.lua")
-    assert(ast.block.stats.length == 2)
-    val assign = ast.block.stats(0).asInstanceOf[AssignStat]
-    assert(assign.varlist.head.asInstanceOf[NameVar].name == "x")
-    val ifstat = ast.block.stats(1).asInstanceOf[IfStat]
-    assert(ifstat.condition.asInstanceOf[BinopExp].op == ">")
+  test("prefixexp: parenthesized expression with field access") {
+    val ast = parse("x = (t).field")
+    val assign = ast.block.stats.head.asInstanceOf[AssignStat]
+    val varExp = assign.explist.head.asInstanceOf[VarExp]
+    assert(varExp.v.isInstanceOf[DotVar])
   }
 
-  test("file: test_while.lua") {
-    val ast = parseFile("lua_programs/test_while.lua")
-    val assign = ast.block.stats(0).asInstanceOf[AssignStat]
-    assert(assign.varlist.head.asInstanceOf[NameVar].name == "i")
-    val whilestat = ast.block.stats(1).asInstanceOf[WhileStat]
-    assert(whilestat.condition.asInstanceOf[BinopExp].op == "<")
+  test("prefixexp: parenthesized expression with call") {
+    val ast = parse("(f)()")
+    val stat = ast.block.stats.head.asInstanceOf[FunctionCallStat]
+    assert(stat.call.prefix.isInstanceOf[ParenExp])
   }
 
-  test("file: test_function.lua") {
-    val ast = parseFile("lua_programs/test_function.lua")
-    val func = ast.block.stats(0).asInstanceOf[FunctionStat]
-    assert(func.name.names.head == "add")
-    assert(func.body.paramsList.length == 2)
+  test("prefixexp: parenthesized expression with index") {
+    val ast = parse("x = (t)[1]")
+    val assign = ast.block.stats.head.asInstanceOf[AssignStat]
+    val varExp = assign.explist.head.asInstanceOf[VarExp]
+    assert(varExp.v.isInstanceOf[IndexVar])
   }
 
-  test("file: test_table.lua") {
-    val ast = parseFile("lua_programs/test_table.lua")
-    val assign = ast.block.stats(0).asInstanceOf[AssignStat]
-    assert(assign.varlist.head.asInstanceOf[NameVar].name == "person")
-    val table = assign.explist.head.asInstanceOf[TableConstructor]
+  test("table: value field with expression") {
+    val ast = parse("t = {1 + 2, 3 * 4}")
+    val table = ast.block.stats.head.asInstanceOf[AssignStat].explist.head.asInstanceOf[TableConstructor]
     assert(table.fields.length == 2)
+    assert(table.fields.head.isInstanceOf[ValueField])
+    val value = table.fields.head.asInstanceOf[ValueField].value
+    assert(value.isInstanceOf[BinopExp])
   }
 
-  test("file: test_for.lua") {
-    val ast = parseFile("lua_programs/test_for.lua")
-    val fornum = ast.block.stats(0).asInstanceOf[ForNumStat]
-    assert(fornum.name == "i")
-    val forin = ast.block.stats(1).asInstanceOf[ForInStat]
-    assert(forin.names.length == 2)
+  test("table: name used as value (not key)") {
+    val ast = parse("t = {x, y, z}")
+    val table = ast.block.stats.head.asInstanceOf[AssignStat].explist.head.asInstanceOf[TableConstructor]
+    assert(table.fields.length == 3)
+    assert(table.fields.head.isInstanceOf[ValueField])
+  }
+
+  test("assign: to indexed vars") {
+    val ast = parse("t[1], t[2] = 'a', 'b'")
+    val assign = ast.block.stats.head.asInstanceOf[AssignStat]
+    assert(assign.varlist.length == 2)
+    assert(assign.varlist.head.isInstanceOf[IndexVar])
+  }
+
+  test("return: empty") {
+    val ast = parse("function f() return end")
+    val func = ast.block.stats.head.asInstanceOf[FunctionStat]
+    assert(func.body.block.retstat.isDefined)
+    assert(func.body.block.retstat.get.explist.isEmpty)
+  }
+
+  test("return: with values") {
+    val ast = parse("function f() return 1, 2 end")
+    val func = ast.block.stats.head.asInstanceOf[FunctionStat]
+    assert(func.body.block.retstat.get.explist.length == 2)
   }
 }

@@ -1,0 +1,113 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "i"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "Numeral",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "sum"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "Numeral",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "$type": "WhileStat",
+        "condition": {
+          "$type": "BinopExp",
+          "left": {
+            "$type": "VarExp",
+            "v": {
+              "$type": "NameVar",
+              "name": "i"
+            }
+          },
+          "op": "<",
+          "right": {
+            "$type": "Numeral",
+            "value": "5"
+          }
+        },
+        "block": {
+          "stats": [
+            {
+              "$type": "AssignStat",
+              "varlist": [
+                {
+                  "$type": "NameVar",
+                  "name": "i"
+                }
+              ],
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "i"
+                    }
+                  },
+                  "op": "+",
+                  "right": {
+                    "$type": "Numeral",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "$type": "AssignStat",
+              "varlist": [
+                {
+                  "$type": "NameVar",
+                  "name": "sum"
+                }
+              ],
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "sum"
+                    }
+                  },
+                  "op": "+",
+                  "right": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "i"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

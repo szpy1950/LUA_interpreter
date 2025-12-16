@@ -1,0 +1,185 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "person"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "TableConstructor",
+            "fields": [
+              {
+                "$type": "NameKeyField",
+                "name": "name",
+                "value": {
+                  "$type": "LiteralString",
+                  "value": "Alice"
+                }
+              },
+              {
+                "$type": "NameKeyField",
+                "name": "age",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "30"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "numbers"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "TableConstructor",
+            "fields": [
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "10"
+                }
+              },
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "20"
+                }
+              },
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "30"
+                }
+              },
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "40"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "mixed"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "TableConstructor",
+            "fields": [
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "1"
+                }
+              },
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "2"
+                }
+              },
+              {
+                "$type": "ValueField",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "3"
+                }
+              },
+              {
+                "$type": "NameKeyField",
+                "name": "key",
+                "value": {
+                  "$type": "LiteralString",
+                  "value": "value"
+                }
+              },
+              {
+                "$type": "ExpKeyField",
+                "key": {
+                  "$type": "LiteralString",
+                  "value": "computed"
+                },
+                "value": {
+                  "$type": "Numeral",
+                  "value": "42"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "DotVar",
+            "prefix": {
+              "$type": "VarExp",
+              "v": {
+                "$type": "NameVar",
+                "name": "person"
+              }
+            },
+            "name": "city"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "LiteralString",
+            "value": "Paris"
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "IndexVar",
+            "prefix": {
+              "$type": "VarExp",
+              "v": {
+                "$type": "NameVar",
+                "name": "numbers"
+              }
+            },
+            "index": {
+              "$type": "Numeral",
+              "value": "5"
+            }
+          }
+        ],
+        "explist": [
+          {
+            "$type": "Numeral",
+            "value": "50"
+          }
+        ]
+      }
+    ]
+  }
+}

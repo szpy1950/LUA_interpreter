@@ -1,0 +1,208 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "FunctionStat",
+        "name": {
+          "names": [
+            "add"
+          ],
+          "method": null
+        },
+        "body": {
+          "paramsList": [
+            "a",
+            "b"
+          ],
+          "hasVararg": false,
+          "block": {
+            "stats": [],
+            "retstat": {
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "a"
+                    }
+                  },
+                  "op": "+",
+                  "right": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "b"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "$type": "FunctionStat",
+        "name": {
+          "names": [
+            "factorial"
+          ],
+          "method": null
+        },
+        "body": {
+          "paramsList": [
+            "n"
+          ],
+          "hasVararg": false,
+          "block": {
+            "stats": [
+              {
+                "$type": "IfStat",
+                "condition": {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "n"
+                    }
+                  },
+                  "op": "<=",
+                  "right": {
+                    "$type": "Numeral",
+                    "value": "1"
+                  }
+                },
+                "thenBlock": {
+                  "stats": [],
+                  "retstat": {
+                    "explist": [
+                      {
+                        "$type": "Numeral",
+                        "value": "1"
+                      }
+                    ]
+                  }
+                },
+                "elseifs": [],
+                "elseBlock": {
+                  "stats": [],
+                  "retstat": {
+                    "explist": [
+                      {
+                        "$type": "BinopExp",
+                        "left": {
+                          "$type": "VarExp",
+                          "v": {
+                            "$type": "NameVar",
+                            "name": "n"
+                          }
+                        },
+                        "op": "*",
+                        "right": {
+                          "$type": "FunctionCallExp",
+                          "call": {
+                            "prefix": {
+                              "$type": "VarExp",
+                              "v": {
+                                "$type": "NameVar",
+                                "name": "factorial"
+                              }
+                            },
+                            "method": null,
+                            "args": [
+                              {
+                                "$type": "BinopExp",
+                                "left": {
+                                  "$type": "VarExp",
+                                  "v": {
+                                    "$type": "NameVar",
+                                    "name": "n"
+                                  }
+                                },
+                                "op": "-",
+                                "right": {
+                                  "$type": "Numeral",
+                                  "value": "1"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "result"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "FunctionCallExp",
+            "call": {
+              "prefix": {
+                "$type": "VarExp",
+                "v": {
+                  "$type": "NameVar",
+                  "name": "add"
+                }
+              },
+              "method": null,
+              "args": [
+                {
+                  "$type": "Numeral",
+                  "value": "3"
+                },
+                {
+                  "$type": "Numeral",
+                  "value": "4"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "fact5"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "FunctionCallExp",
+            "call": {
+              "prefix": {
+                "$type": "VarExp",
+                "v": {
+                  "$type": "NameVar",
+                  "name": "factorial"
+                }
+              },
+              "method": null,
+              "args": [
+                {
+                  "$type": "Numeral",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

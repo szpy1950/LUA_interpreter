@@ -10,10 +10,10 @@
           "method": null
         },
         "body": {
-          "params": [
+          "paramsList": [
             "x"
           ],
-          "vararg": false,
+          "hasVararg": false,
           "block": {
             "stats": [],
             "retstat": {
@@ -45,15 +45,30 @@
             "$type": "VarExp",
             "v": {
               "$type": "NameVar",
-              "name": "print"
+              "name": "error"
             }
           },
           "method": null,
           "args": [
             {
               "$type": "LiteralString",
-              "value": "5 + 2 = "
-            },
+              "value": "hello"
+            }
+          ]
+        }
+      },
+      {
+        "$type": "FunctionCallStat",
+        "call": {
+          "prefix": {
+            "$type": "VarExp",
+            "v": {
+              "$type": "NameVar",
+              "name": "print"
+            }
+          },
+          "method": null,
+          "args": [
             {
               "$type": "FunctionCallExp",
               "call": {

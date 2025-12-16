@@ -1,6 +1,15 @@
-import scala.util.matching.Regex
+/**
+ * Sources:
+ *
+ * Based on the Tutorial "Building a Parser from scratch" Youtube video series:
+ * https://www.youtube.com/watch?v=4m7ubrdbWQU
+ * by Dmitry Soshnikov
+ *
+ * modified and adapted for LUA in Scala
+ * Parts created and verified with the assistance from Claude AI and ChatGPT
+ */
 
-// parts created with the assistance from Claude AI
+import scala.util.matching.Regex
 
 /**
  * Tokenizer breaks the source code (string) into tokens and
@@ -130,18 +139,15 @@ class Tokenizer(string: String) {
     }
 
     val slice = string.substring(cursor)
-//    println(s"The selected slice is : `${slice}`")
-
     for ((kind, regex) <- tokenPatterns) {
       val matched = regex.findPrefixMatchOf(slice)
       matched match {
         case Some(m) =>
           val value = m.matched
-//          println(s"Found a match: ${value} using the pattern ${regex}")
           cursor += value.length
           kind match {
             case null => return getNextToken()
-            case "STRING" => return Token(kind, value.substring(1, value.length - 1))
+            case "STRING" => return Token(kind, value.substring(1, value.length - 1)) // removing the quotes characters
             case _ => return Token(kind, value)
           }
         case None => // no match, try next pattern

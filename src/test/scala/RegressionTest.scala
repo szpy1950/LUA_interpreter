@@ -7,17 +7,17 @@ import java.io.File
 
 class RegressionTest extends AnyFunSuite {
 
-  val baselineDir = "test_baselines"
-  val luaProgramsDir = "lua_programs"
+  val baselineDir = "regression_baselines"
+  val luaProgramsDir = "lua_regression_tests"
 
   val testFiles = List(
-    "test_if",
-    "test_while",
-    "test_function",
-    "test_for",
-    "test_table",
-    "test_full",
-    "test_eval"
+    "regression_if",
+    "regression_while",
+    "regression_function",
+    "regression_for",
+    "regression_table",
+    "regression_full",
+    "regression_eval"
   )
 
   def readFile(path: String): String = {

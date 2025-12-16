@@ -1,4 +1,21 @@
-// Parts created and verified with the assistance from Claude AI
+/**
+ * Sources:
+ *
+ * Based on the Tutorial "Episode 1: A basic expression evaluator" Youtube video series:
+ * https://www.youtube.com/watch?v=wgHIkdUQbp0
+ * By Immo Landwerth (terrajobst)
+ *
+ * On on the tutorila: "Build Your Own Interpreter" Youtube video series:
+ * https://www.youtube.com/watch?v=8qW4gFEYq6E
+ * By Reinventing D Wheel
+ *
+ * Inspiration from the chapter: "Evaluating Expressions" from the website:
+ * https://craftinginterpreters.com/evaluating-expressions.html
+ *
+ */
+
+import scala.collection.mutable
+import scala.collection.mutable.ListBuffer
 
 /**
  * Evaluator for the Lua interpreter
@@ -6,17 +23,11 @@
  * handles expressions, statements, function calls and variable scoping
  */
 
-import scala.collection.mutable
 
 /**
  * All runtime values in Lua
  * nil, boolean, number, string, table and function
- * builtin represents a native function provided byt the runtime:
- * - print
- * - type
- * - tonumber
- * - tostring
- * - error
+ * builtin represents a native function provided byt the runtime
  */
 sealed trait LuaVal {
   def show: String = this match {
@@ -38,8 +49,6 @@ case class LuaTable(map: mutable.Map[LuaVal, LuaVal]) extends LuaVal
 case class LuaFunc(paramsList: List[String], hasVararg: Boolean, body: Block, closure: Env) extends LuaVal
 case class LuaBuiltin(name: String, fn: List[LuaVal] => List[LuaVal]) extends LuaVal
 
-// Error classes are defined in Errors.scala
-
 /**
  * Environment for variable scoping in Lua
  *
@@ -53,7 +62,6 @@ class Env(var vars: mutable.Map[String, LuaVal], val parent: Option[Env]) {
 
   /** Retrieves a variable by name, goes to parent if not found locally */
   def get(name: String): LuaVal = {
-    // println(s"get: $name")
     if (vars.contains(name)) vars(name)
     else parent match {
       case Some(p) => p.get(name)
@@ -68,7 +76,7 @@ class Env(var vars: mutable.Map[String, LuaVal], val parent: Option[Env]) {
     if (vars.contains(name)) vars(name) = value
     else parent match {
       case Some(p) => p.set(name, value)
-      case None => define(name, value)  // global by default
+      case None => define(name, value)
     }
   }
 
@@ -85,7 +93,6 @@ object Eval {
 
   /**
    * Recursively evaluates a LUA expression AST node and returns a luaVal
-   *
    * turns expressions into values
    *
    * Uses as parameter the given environment to look up variables
@@ -99,14 +106,11 @@ object Eval {
     case ParenExp(inner) => eval(inner, env)
     case UnopExp(op, exp) => evalUnop(op, eval(exp, env))
     case BinopExp(l, op, r) => evalBinop(l, op, r, env)
-    case VarExp(v) =>
-      // println("varexp " + v)
-      evalVar(v, env)
+    case VarExp(v) => evalVar(v, env)
     case TableConstructor(fields) => evalTable(fields, env)
     case FunctionDefExp(body) => LuaFunc(body.paramsList, body.hasVararg, body.block, env)
     case FunctionCallExp(call) =>
       val results = evalCall(call, env)
-      // println("call result " + results)
       if (results.isEmpty) LuaNil else results.head
     case VarargExp() =>
       env.get("...") match {
@@ -126,28 +130,40 @@ object Eval {
   def evalExpList(exps: List[Exp], env: Env): List[LuaVal] = {
     if (exps.isEmpty) return List()
 
-    val init = exps.init.map(e => eval(e, env))
-    val last = exps.last
-
-    // last expression can return multiple values
-    val lastVals = last match {
-      case FunctionCallExp(call) => evalCall(call, env)
-      case VarargExp() =>
-        env.get("...") match {
-          case LuaTable(m) =>
-            var result = List[LuaVal]()
-            var i = 1
-            while (m.contains(LuaNum(i))) {
-              result = result :+ m(LuaNum(i))
-              i += 1
-            }
-            result
-          case _ => List(LuaNil)
-        }
-      case _ => List(eval(last, env))
+    var beforeLast = ListBuffer[LuaVal]()
+    for (i <- 0 until exps.length - 1) {
+      beforeLast += eval(exps(i), env)
     }
 
-    init ++ lastVals
+    val lastExp = exps.last
+
+    val lastVals = lastExp match {
+      case FunctionCallExp(call) => evalCall(call, env)
+      case VarargExp() => getRemainingArguments(env)
+      case _ => List(eval(lastExp, env))
+    }
+
+    beforeLast ++= lastVals
+
+    beforeLast.toList
+  }
+
+  /** Extracts all vararg values from the ... table */
+  def getRemainingArguments(env: Env): List[LuaVal] = {
+    val args = env.get("...")
+    if (args == null) return List()
+
+    args match {
+      case LuaTable(m) =>
+        var result = ListBuffer[LuaVal]()
+        var i = 1
+        while (m.contains(LuaNum(i))) {
+          result += m(LuaNum(i))
+          i += 1
+        }
+        result.toList
+      case _ => List()
+    }
   }
 
   /**
@@ -158,47 +174,48 @@ object Eval {
    * Values without keys get auto incrementing integer index starting at 1
    */
   def evalTable(fields: List[Field], env: Env): LuaTable = {
-    // println("in evaltable")
-    val map = mutable.Map[LuaVal, LuaVal]()
-    var idx = 1
-    var fIdx = 0
-    for (f <- fields) {
-      val isLast = fIdx == fields.length - 1
-      f match {
-        case ExpKeyField(k, v) => map(eval(k, env)) = eval(v, env)
-        case NameKeyField(n, v) => map(LuaStr(n)) = eval(v, env)
-        case ValueField(v) =>
-          if (isLast) {
-            // last field can expand to multiple values
-            val vals = v match {
-              case FunctionCallExp(call) => evalCall(call, env)
-              case VarargExp() =>
-                env.get("...") match {
-                  case LuaTable(m) =>
-                    var result = List[LuaVal]()
-                    var i = 1
-                    while (m.contains(LuaNum(i))) {
-                      result = result :+ m(LuaNum(i))
-                      i += 1
-                    }
-                    result
-                  case _ => List()
-                }
-              case _ => List(eval(v, env))
-            }
-            // println("vals " + vals)
-            for (value <- vals) {
-              map(LuaNum(idx)) = value
-              idx += 1
-            }
-          } else {
-            map(LuaNum(idx)) = eval(v, env)
-            idx += 1
-          }
+    val tableData = mutable.Map[LuaVal, LuaVal]()
+    var indexCounter = 1
+    var fieldIndexCounter = 0
+
+    for (field <- fields) {
+      val isLastField = (fieldIndexCounter == fields.length - 1)
+
+      field match {
+        case ExpKeyField(key, value) => tableData(eval(key, env)) = eval(value, env)
+        case NameKeyField(name, value) => tableData(LuaStr(name)) = eval(value, env)
+        case ValueField(value) => {
+          val vals = getTableFieldValues(value, isLastField, env)
+          indexCounter = addUnnamedFields(tableData, indexCounter, vals)
+        }
       }
-      fIdx += 1
+
+      fieldIndexCounter += 1
     }
-    LuaTable(map)
+
+    LuaTable(tableData)
+  }
+
+  /** last field can expand to multiple values (function call or vararg) */
+  def getTableFieldValues(value: Exp, isLastField: Boolean, env: Env): List[LuaVal] = {
+    if (!isLastField) {
+      return List(eval(value, env))
+    }
+
+    value match {
+      case FunctionCallExp(call) => evalCall(call, env)
+      case VarargExp() => getRemainingArguments(env)
+      case _ => List(eval(value, env))
+    }
+  }
+
+  def addUnnamedFields(tableData: mutable.Map[LuaVal, LuaVal], startIndex: Int, values: List[LuaVal]): Int = {
+    var idx = startIndex
+    for (value <- values) {
+      tableData(LuaNum(idx)) = value
+      idx += 1
+    }
+    idx
   }
 
   /**
@@ -248,13 +265,18 @@ object Eval {
   /**
    * functioncall ::= prefixexp args | prefixexp ':' Name args
    *
-   * Example: foo(x) or obj:method(x)
-   * Method syntax obj:method(x) passes obj as first arg (self)
-   * Function runs in child of its closure env not calling env
+   * print(x) -> call the function
+   * obj:method(x) -> look for the method in the object table, then call it
    */
   def evalCall(call: FunctionCall, env: Env): List[LuaVal] = {
-    // println(s"evalCall: ${call}")
-    val func = call.method match {
+    val func = getCallableFunction(call, env)
+    val args = getCallArguments(call, env)
+
+    executeFunctionCall(func, args)
+  }
+
+  def getCallableFunction(call: FunctionCall, env: Env): LuaVal = {
+    call.method match {
       case Some(method) =>
         eval(call.prefix, env) match {
           case LuaTable(m) =>
@@ -264,43 +286,139 @@ object Eval {
         }
       case None => eval(call.prefix, env)
     }
+  }
 
-    // for method calls, add self as first argument
-    val args = call.method match {
+  /** method calls prepend self */
+  def getCallArguments(call: FunctionCall, env: Env): List[LuaVal] = {
+    call.method match {
       case Some(_) => eval(call.prefix, env) :: evalExpList(call.args, env)
       case None => evalExpList(call.args, env)
     }
+  }
 
-    // println("func is " + func)
+  def executeFunctionCall(func: LuaVal, args: List[LuaVal]): List[LuaVal] = {
     func match {
       case LuaFunc(paramsList, hasVararg, body, closure) =>
-        val funcEnv = closure.child()
-        // println("paramsList " + paramsList + " args " + args)
-        var i = 0
-        for (p <- paramsList) {
-          if (i < args.length) funcEnv.define(p, args(i))
-          else funcEnv.define(p, LuaNil)
-          i += 1
-        }
-        if (hasVararg) {
-          val extra = args.drop(paramsList.length)
-          val vt = mutable.Map[LuaVal, LuaVal]()
-          var j = 0
-          for (v <- extra) {
-            vt(LuaNum(j + 1)) = v
-            j += 1
-          }
-          funcEnv.define("...", LuaTable(vt))
-        }
-        try {
-          execBlock(body, funcEnv)
-          List()
-        } catch {
-          case r: ReturnException => r.values
-        }
+        val funcEnv = setupFunctionEnvironment(closure, paramsList, args, hasVararg)
+        executeFunctionBody(body, funcEnv)
       case LuaBuiltin(_, fn) => fn(args)
       case _ => throw NotAFunction()
     }
+  }
+
+  def setupFunctionEnvironment(closure: Env, paramsList: List[String], args: List[LuaVal], hasVararg: Boolean): Env = {
+    val funcEnv = closure.child()
+
+    var i = 0
+    for (p <- paramsList) {
+      if (i < args.length) funcEnv.define(p, args(i))
+      else funcEnv.define(p, LuaNil)
+      i += 1
+    }
+
+    if (hasVararg) {
+      val extra = args.drop(paramsList.length)
+      val vt = mutable.Map[LuaVal, LuaVal]()
+      var j = 0
+      for (v <- extra) {
+        vt(LuaNum(j + 1)) = v
+        j += 1
+      }
+      funcEnv.define("...", LuaTable(vt))
+    }
+
+    funcEnv
+  }
+
+  /** return is handled via ReturnException */
+  def executeFunctionBody(body: Block, funcEnv: Env): List[LuaVal] = {
+    try {
+      execBlock(body, funcEnv)
+      List()
+    } catch {
+      case r: ReturnException => r.values
+    }
+  }
+
+  def initForInLoop(explist: List[Exp], env: Env): (LuaVal, LuaVal, LuaVal) = {
+    val vals = explist.map(e => eval(e, env))
+    val iter = if (vals.nonEmpty) vals.head else LuaNil
+    val state = if (vals.length > 1) vals(1) else LuaNil
+    val ctrl = if (vals.length > 2) vals(2) else LuaNil
+    (iter, state, ctrl)
+  }
+
+  def callIterator(iter: LuaVal, state: LuaVal, ctrl: LuaVal): List[LuaVal] = {
+    iter match {
+      case LuaBuiltin(_, fn) => fn(List(state, ctrl))
+      case LuaFunc(paramsList, _, body, closure) =>
+        val funcEnv = closure.child()
+        if (paramsList.nonEmpty) funcEnv.define(paramsList.head, state)
+        if (paramsList.length > 1) funcEnv.define(paramsList(1), ctrl)
+        executeFunctionBody(body, funcEnv)
+      case _ => List()
+    }
+  }
+
+  def bindLoopVariables(loopEnv: Env, names: List[String], values: List[LuaVal]): Unit = {
+    var i = 0
+    for (n <- names) {
+      if (i < values.length) loopEnv.define(n, values(i))
+      else loopEnv.define(n, LuaNil)
+      i += 1
+    }
+  }
+
+  /** Assigns function to nested table path like foo.bar.baz */
+  def assignNestedFunction(funcName: FuncName, body: FuncBody, env: Env): Unit = {
+    val targetTable = traverseTablePath(funcName, env)
+    val finalName = getFunctionFinalName(funcName)
+    val func = createFunctionValue(funcName, body, env)
+
+    targetTable match {
+      case LuaTable(m) => m(LuaStr(finalName)) = func
+      case _ =>
+    }
+  }
+
+  /** Walks through table chain to get parent table for function */
+  def traverseTablePath(funcName: FuncName, env: Env): LuaVal = {
+    var table = env.get(funcName.names.head)
+    val rest = funcName.names.tail
+
+    val pathNames = if (funcName.method.isDefined) rest else rest.dropRight(1)
+
+    for (n <- pathNames) {
+      table = getTableField(table, n)
+    }
+    table
+  }
+
+  def getTableField(table: LuaVal, name: String): LuaVal = {
+    table match {
+      case LuaTable(m) =>
+        val key = LuaStr(name)
+        if (m.contains(key)) m(key) else LuaNil
+      case _ => LuaNil
+    }
+  }
+
+  def getFunctionFinalName(funcName: FuncName): String = {
+    if (funcName.method.isDefined) funcName.method.get
+    else funcName.names.last
+  }
+
+  /** method syntax (:) needs implicit self param */
+  def createFunctionValue(funcName: FuncName, body: FuncBody, env: Env): LuaFunc = {
+    if (funcName.method.isDefined) {
+      LuaFunc("self" :: body.paramsList, body.hasVararg, body.block, env)
+    } else {
+      LuaFunc(body.paramsList, body.hasVararg, body.block, env)
+    }
+  }
+
+  def findFirstTruthyElseif(elseifs: List[ElseIf], env: Env): Option[ElseIf] = {
+    elseifs.find(elif => isTruthy(eval(elif.condition, env)))
   }
 
   /**
@@ -314,7 +432,6 @@ object Eval {
     case "#" => v match {
       case LuaStr(s) => LuaNum(s.length)
       case LuaTable(m) =>
-        // count sequential integer keys starting from 1
         var len = 0
         while (m.contains(LuaNum(len + 1))) len += 1
         LuaNum(len)
@@ -330,10 +447,9 @@ object Eval {
    *           '<' | '<=' | '>' | '>=' | '==' | '~=' |
    *           and | or
    *
-   * AND and OR return actual values: nil or 5 returns 5
+   *  AND and OR return actual values: nil or 5 returns 5
    */
   def evalBinop(l: Exp, op: String, r: Exp, env: Env): LuaVal = op match {
-    // short circuit evaluation for and/or
     case "and" => if (!isTruthy(eval(l, env))) eval(l, env) else eval(r, env)
     case "or" => if (isTruthy(eval(l, env))) eval(l, env) else eval(r, env)
     case _ =>
@@ -345,14 +461,10 @@ object Eval {
         case "*" => LuaNum(toNum(lv) * toNum(rv))
         case "/" => LuaNum(toNum(lv) / toNum(rv))
         case "//" => LuaNum(Math.floor(toNum(lv) / toNum(rv)))
-        // lua modulo is different from scala %
-        // had to look this up online
         case "%" =>
           val a = toNum(lv)
           val b = toNum(rv)
-          // first tried just a % b but that gave wrong results for negatives
           val r = a % b
-          // this handles negative numbers correctly
           if ((r > 0 && b < 0) || (r < 0 && b > 0)) LuaNum(r + b)
           else LuaNum(r)
         case "^" => LuaNum(Math.pow(toNum(lv), toNum(rv)))
@@ -378,33 +490,32 @@ object Eval {
    * Throws ReturnException on return, caught by evalCall
    */
   def execBlock(block: Block, env: Env): Unit = {
-    for (s <- block.stats) exec(s, env)
+    for (s <- block.stats) execStat(s, env)
     block.retstat.foreach { ret =>
       throw new ReturnException(evalExpList(ret.explist, env))
     }
   }
 
   /**
-   * Runs one Lua statement.
+   * Executes a single Lua statement.
    *
-   * Turns statements into actions
+   * Handled statements:
+   * - local declaration
+   * - assignment
+   * - function call
+   * - if / elseif / else
+   * - while
+   * - repeat until
+   * - numeric for
+   * - generic for
+   * - function definition
+   * - local function definition
+   * - do block
+   * - break
    *
-   * A statement can change the program in different ways:
-   * - make new variables
-   * - change existing variables
-   * - call a function
-   * - run control flow (if, while, for)
-   * - open a new block with its own local variables
-   *
-   * This function checks what kind of statement it is
-   * and then runs the matching code for that kind
-   *
-   * Scoping rule:
-   * blocks, loops, and if elseif else parts run inside env.child(),
-   * so they get their own local variables but can still read outer ones.
    */
 
-  def exec(s: Stat, env: Env): Unit = s match {
+  def execStat(s: Stat, env: Env): Unit = s match {
     case LocalStat(names, exps) =>
       val vals = evalExpList(exps, env)
       var i = 0
@@ -416,7 +527,6 @@ object Eval {
 
     case AssignStat(vars, exps) =>
       val vals = evalExpList(exps, env)
-      // println(s"assign: $vars = $vals")
       var i = 0
       for (v <- vars) {
         if (i < vals.length) setVar(v, vals(i), env)
@@ -427,19 +537,15 @@ object Eval {
     case FunctionCallStat(call) => evalCall(call, env)
 
     case IfStat(cond, thenBlock, elseifs, elseBlock) =>
-      // println("if " + cond)
       if (isTruthy(eval(cond, env))) {
         execBlock(thenBlock, env.child())
       } else {
-        var done = false
-        for (elif <- elseifs if !done) {
-          // println("elseif")
-          if (isTruthy(eval(elif.condition, env))) {
-            execBlock(elif.block, env.child())
-            done = true
-          }
+        val matchingElseif = findFirstTruthyElseif(elseifs, env)
+
+        matchingElseif match {
+          case Some(elif) => execBlock(elif.block, env.child())
+          case None => elseBlock.foreach(b => execBlock(b, env.child()))
         }
-        if (!done) elseBlock.foreach(b => execBlock(b, env.child()))
       }
 
     case WhileStat(cond, block) =>
@@ -453,89 +559,55 @@ object Eval {
         while (cont) {
           val loopEnv = env.child()
           execBlock(block, loopEnv)
-          // condition is checked with block's scope so it can see local vars
           if (isTruthy(eval(cond, loopEnv))) cont = false
         }
       } catch { case _: BreakException => }
 
     case ForNumStat(name, start, end, step, block) =>
-      // println("fornum " + name)
       val s = toNum(eval(start, env))
       val e = toNum(eval(end, env))
-      val st = if (step.isDefined) toNum(eval(step.get, env)) else 1.0
+      val st = step match {
+        case Some(v) => toNum(eval(v, env))
+        case None    => 1.0
+      }
       try {
         var i = s
         while ((st > 0 && i <= e) || (st < 0 && i >= e)) {
           val loopEnv = env.child()
-          loopEnv.define(name, LuaNum(i))
+          loopEnv.set(name, LuaNum(i))
           execBlock(block, loopEnv)
           i += st
         }
       } catch { case _: BreakException => }
 
     case ForInStat(names, explist, block) =>
-      // generic for is complicated...
-      // println("forin")
-      val vals = explist.map(e => eval(e, env))
-      val iter = if (vals.nonEmpty) vals.head else LuaNil
-      val state = if (vals.length > 1) vals(1) else LuaNil
-      var ctrl: LuaVal = if (vals.length > 2) vals(2) else LuaNil
+      val (iter, state, initialCtrl) = initForInLoop(explist, env)
+      var ctrl = initialCtrl
+
       try {
         var cont = true
         while (cont) {
-          val results = iter match {
-            case LuaBuiltin(_, fn) => fn(List(state, ctrl))
-            case LuaFunc(paramsList, _, body, closure) =>
-              val funcEnv = closure.child()
-              if (paramsList.nonEmpty) funcEnv.define(paramsList.head, state)
-              if (paramsList.length > 1) funcEnv.define(paramsList(1), ctrl)
-              try { execBlock(body, funcEnv); List() }
-              catch { case r: ReturnException => r.values }
-            case _ => List()
-          }
-          // println("forin results " + results)
-          if (results.isEmpty || results.head == LuaNil) cont = false
-          else {
+          val results = callIterator(iter, state, ctrl)
+
+          if (results.isEmpty || results.head == LuaNil) {
+            cont = false
+          } else {
             ctrl = results.head
             val loopEnv = env.child()
-            var i = 0
-            for (n <- names) {
-              if (i < results.length) loopEnv.define(n, results(i))
-              else loopEnv.define(n, LuaNil)
-              i += 1
-            }
+            bindLoopVariables(loopEnv, names, results)
             execBlock(block, loopEnv)
           }
         }
       } catch { case _: BreakException => }
 
     case FunctionStat(funcName, body) =>
-      val func = LuaFunc(body.paramsList, body.hasVararg, body.block, env)
-      if (funcName.names.length == 1 && funcName.method.isEmpty) {
+      val isSimpleName = funcName.names.length == 1 && funcName.method.isEmpty
+
+      if (isSimpleName) {
+        val func = LuaFunc(body.paramsList, body.hasVararg, body.block, env)
         env.set(funcName.names.head, func)
       } else {
-        // handle foo.bar.baz = function or foo:method = function
-        var table = env.get(funcName.names.head)
-        val rest = funcName.names.tail
-        val toIterate = if (funcName.method.isDefined) rest else rest.dropRight(1)
-        for (n <- toIterate) {
-          table = table match {
-            case LuaTable(m) =>
-              val key = LuaStr(n)
-              if (m.contains(key)) m(key) else LuaNil
-            case _ => LuaNil
-          }
-        }
-        val lastName = if (funcName.method.isDefined) funcName.method.get else funcName.names.last
-        table match {
-          case LuaTable(m) =>
-            val actualFunc = if (funcName.method.isDefined) {
-              // method syntax adds implicit self parameter
-              LuaFunc("self" :: body.paramsList, body.hasVararg, body.block, env)
-            } else func
-            m(LuaStr(lastName)) = actualFunc
-          case _ =>
-        }
+        assignNestedFunction(funcName, body, env)
       }
 
     case LocalFunctionStat(name, body) =>
@@ -554,13 +626,14 @@ object Eval {
     case _ => true
   }
 
-  /** Converts a value to number, strings can be converted too */
+  /** Converts a value to number*/
   def toNum(v: LuaVal): Double = v match {
     case LuaNum(n) => n
     case LuaStr(s) =>
-      val parsed = s.toDoubleOption
-      if (parsed.isDefined) parsed.get
-      else throw TypeError("number", s"string '$s'")
+      s.toDoubleOption match {
+        case Some(n) => n
+        case None    => throw TypeError("number", s"string '$s'")
+      }
     case _ => throw TypeError("number", v.show)
   }
 
@@ -589,7 +662,7 @@ object Eval {
     case (LuaBool(x), LuaBool(y)) => x == y
     case (LuaNum(x), LuaNum(y)) => x == y
     case (LuaStr(x), LuaStr(y)) => x == y
-    case (LuaTable(x), LuaTable(y)) => x eq y  // reference equality for tables
+    case (LuaTable(x), LuaTable(y)) => x eq y
     case _ => false
   }
 
@@ -597,14 +670,15 @@ object Eval {
   def makeGlobalEnv(): Env = {
     val env = new Env(mutable.Map(), None)
 
-    env.define("print", LuaBuiltin("print", args => {
-      println(args.map(_.show).mkString("\t"))
+    val printFunc = LuaBuiltin("print", args => {
+      args.foreach(a => print(a.show + "\t"))
+      println()
       List()
-    }))
+    })
 
-    env.define("type", LuaBuiltin("type", args => {
-      val arg = if (args.length > 0) args(0) else LuaNil
-      val t = arg match {
+    val typeFunc = LuaBuiltin("type", args => {
+      val a = if (args.nonEmpty) args(0) else LuaNil
+      val t = a match {
         case LuaNil => "nil"
         case LuaBool(_) => "boolean"
         case LuaNum(_) => "number"
@@ -613,32 +687,37 @@ object Eval {
         case _ => "function"
       }
       List(LuaStr(t))
-    }))
+    })
 
-    env.define("tonumber", LuaBuiltin("tonumber", args => {
-      if (args.length == 0) {
-        List(LuaNil)
-      } else {
-        args(0) match {
-          case LuaNum(n) => List(LuaNum(n))
-          case LuaStr(s) =>
-            val parsed = s.toDoubleOption
-            if (parsed.isDefined) List(LuaNum(parsed.get)) else List(LuaNil)
-          case _ => List(LuaNil)
+    val tonumberFunc = LuaBuiltin("tonumber", args => {
+      if (args.isEmpty) List(LuaNil)
+      else args(0) match {
+        case LuaNum(n) => List(LuaNum(n))
+        case LuaStr(s) => s.toDoubleOption match {
+          case Some(n) => List(LuaNum(n))
+          case None => List(LuaNil)
         }
+        case _ => List(LuaNil)
       }
-    }))
+    })
 
-    env.define("tostring", LuaBuiltin("tostring", args => {
-      val arg = if (args.length > 0) args(0) else LuaNil
-      List(LuaStr(arg.show))
-    }))
+    val tostringFunc = LuaBuiltin("tostring", args => {
+      val a = if (args.nonEmpty) args(0) else LuaNil
+      List(LuaStr(a.show))
+    })
 
-    env.define("error", LuaBuiltin("error", args => {
-      val msg = if (args.length > 0) args(0).show else "error"
+    val errorFunc = LuaBuiltin("error", args => {
+      val msg = if (args.nonEmpty) args(0).show else "error"
       throw UserError(msg)
-    }))
+    })
+
+    env.define("print", printFunc)
+    env.define("type", typeFunc)
+    env.define("tonumber", tonumberFunc)
+    env.define("tostring", tostringFunc)
+    env.define("error", errorFunc)
 
     env
   }
+
 }

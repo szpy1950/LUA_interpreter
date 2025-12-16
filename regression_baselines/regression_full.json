@@ -1,0 +1,385 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "LocalStat",
+        "names": [
+          "count"
+        ],
+        "explist": [
+          {
+            "$type": "Numeral",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "$type": "FunctionStat",
+        "name": {
+          "names": [
+            "makeCounter"
+          ],
+          "method": null
+        },
+        "body": {
+          "paramsList": [],
+          "hasVararg": false,
+          "block": {
+            "stats": [
+              {
+                "$type": "LocalStat",
+                "names": [
+                  "n"
+                ],
+                "explist": [
+                  {
+                    "$type": "Numeral",
+                    "value": "0"
+                  }
+                ]
+              }
+            ],
+            "retstat": {
+              "explist": [
+                {
+                  "$type": "FunctionDefExp",
+                  "body": {
+                    "paramsList": [],
+                    "hasVararg": false,
+                    "block": {
+                      "stats": [
+                        {
+                          "$type": "AssignStat",
+                          "varlist": [
+                            {
+                              "$type": "NameVar",
+                              "name": "n"
+                            }
+                          ],
+                          "explist": [
+                            {
+                              "$type": "BinopExp",
+                              "left": {
+                                "$type": "VarExp",
+                                "v": {
+                                  "$type": "NameVar",
+                                  "name": "n"
+                                }
+                              },
+                              "op": "+",
+                              "right": {
+                                "$type": "Numeral",
+                                "value": "1"
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "retstat": {
+                        "explist": [
+                          {
+                            "$type": "VarExp",
+                            "v": {
+                              "$type": "NameVar",
+                              "name": "n"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "obj"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "TableConstructor",
+            "fields": [
+              {
+                "$type": "NameKeyField",
+                "name": "value",
+                "value": {
+                  "$type": "Numeral",
+                  "value": "100"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "FunctionStat",
+        "name": {
+          "names": [
+            "obj"
+          ],
+          "method": "increment"
+        },
+        "body": {
+          "paramsList": [
+            "x"
+          ],
+          "hasVararg": false,
+          "block": {
+            "stats": [
+              {
+                "$type": "AssignStat",
+                "varlist": [
+                  {
+                    "$type": "DotVar",
+                    "prefix": {
+                      "$type": "VarExp",
+                      "v": {
+                        "$type": "NameVar",
+                        "name": "self"
+                      }
+                    },
+                    "name": "value"
+                  }
+                ],
+                "explist": [
+                  {
+                    "$type": "BinopExp",
+                    "left": {
+                      "$type": "VarExp",
+                      "v": {
+                        "$type": "DotVar",
+                        "prefix": {
+                          "$type": "VarExp",
+                          "v": {
+                            "$type": "NameVar",
+                            "name": "self"
+                          }
+                        },
+                        "name": "value"
+                      }
+                    },
+                    "op": "+",
+                    "right": {
+                      "$type": "VarExp",
+                      "v": {
+                        "$type": "NameVar",
+                        "name": "x"
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "retstat": {
+              "explist": [
+                {
+                  "$type": "VarExp",
+                  "v": {
+                    "$type": "DotVar",
+                    "prefix": {
+                      "$type": "VarExp",
+                      "v": {
+                        "$type": "NameVar",
+                        "name": "self"
+                      }
+                    },
+                    "name": "value"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "counter"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "FunctionCallExp",
+            "call": {
+              "prefix": {
+                "$type": "VarExp",
+                "v": {
+                  "$type": "NameVar",
+                  "name": "makeCounter"
+                }
+              },
+              "method": null,
+              "args": []
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "a"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "FunctionCallExp",
+            "call": {
+              "prefix": {
+                "$type": "VarExp",
+                "v": {
+                  "$type": "NameVar",
+                  "name": "counter"
+                }
+              },
+              "method": null,
+              "args": []
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "b"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "FunctionCallExp",
+            "call": {
+              "prefix": {
+                "$type": "VarExp",
+                "v": {
+                  "$type": "NameVar",
+                  "name": "counter"
+                }
+              },
+              "method": null,
+              "args": []
+            }
+          }
+        ]
+      },
+      {
+        "$type": "FunctionCallStat",
+        "call": {
+          "prefix": {
+            "$type": "VarExp",
+            "v": {
+              "$type": "NameVar",
+              "name": "obj"
+            }
+          },
+          "method": "increment",
+          "args": [
+            {
+              "$type": "Numeral",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      {
+        "$type": "ForNumStat",
+        "name": "i",
+        "start": {
+          "$type": "Numeral",
+          "value": "1"
+        },
+        "end": {
+          "$type": "Numeral",
+          "value": "3"
+        },
+        "step": null,
+        "block": {
+          "stats": [
+            {
+              "$type": "AssignStat",
+              "varlist": [
+                {
+                  "$type": "NameVar",
+                  "name": "count"
+                }
+              ],
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "count"
+                    }
+                  },
+                  "op": "+",
+                  "right": {
+                    "$type": "Numeral",
+                    "value": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "$type": "DoStat",
+        "block": {
+          "stats": [
+            {
+              "$type": "LocalStat",
+              "names": [
+                "temp"
+              ],
+              "explist": [
+                {
+                  "$type": "Numeral",
+                  "value": "5"
+                }
+              ]
+            },
+            {
+              "$type": "AssignStat",
+              "varlist": [
+                {
+                  "$type": "NameVar",
+                  "name": "result"
+                }
+              ],
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "temp"
+                    }
+                  },
+                  "op": "*",
+                  "right": {
+                    "$type": "Numeral",
+                    "value": "2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

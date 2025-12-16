@@ -7,6 +7,9 @@ target/
 .idea/
 *.iml
 
+# AI
+.claude
+.claude/*
 # Metals / Scala
 .metals/
 .bloop/

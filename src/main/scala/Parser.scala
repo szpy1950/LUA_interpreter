@@ -1,4 +1,22 @@
-// parts created and verified with the assistance from Claude AI
+/**
+ * Sources:
+ *
+ * Based on the Tutorial "Building a Parser from scratch" Youtube video series:
+ * https://www.youtube.com/watch?v=4m7ubrdbWQU
+ * by Dmitry Soshnikov
+ *
+ * and the Tutorial "Grammars, parsing, and recursive descent" Youtube video
+ * https://www.youtube.com/watch?v=ENKT0Z3gldE
+ * by Kay Lack
+ *
+ * LUA Reference Manual:
+ * https://www.lua.org/manual/5.3/manual.html
+ *
+ * modified and adapted for LUA in Scala
+ * Parts created and verified with the assistance from Claude AI and ChatGPT
+ *
+ */
+
 
 import scala.collection.mutable.ListBuffer
 
@@ -29,7 +47,6 @@ class Parser() {
   def parseChunk(): Chunk = {
     Chunk(parseBlock())
   }
-
 
   /**
    * from LUA BNF:
@@ -110,7 +127,8 @@ class Parser() {
       case "DOUBLECOLON" =>
         parseLabel()
 
-      case _ => null
+      case _ =>
+        throw UnexpectedToken("statement", lookahead.kind)
     }
   }
 
@@ -135,9 +153,9 @@ class Parser() {
   /**
    * stat ::= varlist '=' explist | functioncall
    *
-   * Handles the ambiguity between assignment and function call.
+   * This is used to handle the ambiguity between assignment and function call
    * Both start with a prefixexp, so we parse that first,
-   * then check what comes next to determine which it is.
+   * then check what comes after to determine which kind it is
    */
   def parseAssignOrCall(): Stat = {
     val prefix = parsePrefixexp()
@@ -309,7 +327,6 @@ class Parser() {
    * explist ::= exp {',' exp}
    */
   def parseExpList(): List[Exp] = {
-    // println("explist")
     val exps = ListBuffer[Exp](parseExp())
     while (lookahead != null && lookahead.kind == "COMMA") {
       eat("COMMA")
@@ -331,11 +348,7 @@ class Parser() {
     parseOr()
   }
 
-  /**
-   * Or has the lowest priority so we parse it first in the chain.
-   *
-   * Lowest precedence: 'or' is left associative
-   */
+  /** or */
   def parseOr(): Exp = {
     var left = parseAnd()
     while (lookahead != null && lookahead.kind == "OR") {
@@ -345,6 +358,7 @@ class Parser() {
     left
   }
 
+  /** and */
   def parseAnd(): Exp = {
     var left = parseCompareExp()
     while (lookahead != null && lookahead.kind == "AND") {
@@ -354,6 +368,7 @@ class Parser() {
     left
   }
 
+  /** < > <= >= == ~= */
   def parseCompareExp(): Exp = {
     var left = parseBitwiseOr()
     while (lookahead != null && isCompareOp()) {
@@ -435,6 +450,7 @@ class Parser() {
     } else left
   }
 
+  /** parsing + - */
   def parseAddExp(): Exp = {
     var left = parseMulExp()
     while (lookahead != null && (lookahead.kind == "PLUS" || lookahead.kind == "MINUS")) {
@@ -445,6 +461,7 @@ class Parser() {
     left
   }
 
+  /** parsing * / // % */
   def parseMulExp(): Exp = {
     var left = parseUnaryExp()
     while (lookahead != null && isMulOp()) {
@@ -462,6 +479,7 @@ class Parser() {
     }
   }
 
+  /** parsing - not # ~ */
   def parseUnaryExp(): Exp = {
     if (lookahead != null && isUnaryOp()) {
       val op = lookahead.value
@@ -494,7 +512,6 @@ class Parser() {
 
   def parsePrimaryExp(): Exp = {
     if (lookahead == null) return NilExp()
-    // println(s"parsePrimaryExp: ${lookahead.kind} = ${lookahead.value}")
 
     lookahead.kind match {
       case "NIL" =>
@@ -530,61 +547,16 @@ class Parser() {
 
       case "NAME" =>
         val name = eat("NAME").value
-        parseSuffixes(VarExp(NameVar(name)))
+        parsePrefixexpSuffixes(VarExp(NameVar(name)))
 
       case "LPAREN" =>
         eat("LPAREN")
         val exp = parseExp()
         eat("RPAREN")
-        parseSuffixes(ParenExp(exp))
+        parsePrefixexpSuffixes(ParenExp(exp))
 
       case _ =>
         NilExp()
-    }
-  }
-
-  // handle suffixes like dot access, indexing, calls, method calls
-  def parseSuffixes(prefix: Exp): Exp = {
-    if (lookahead == null) return prefix
-
-    lookahead.kind match {
-      case "DOT" =>
-        eat("DOT")
-        val name = eat("NAME").value
-        parseSuffixes(VarExp(DotVar(prefix, name)))
-
-      case "LBRACKET" =>
-        eat("LBRACKET")
-        val index = parseExp()
-        eat("RBRACKET")
-        parseSuffixes(VarExp(IndexVar(prefix, index)))
-
-      case "LPAREN" =>
-        eat("LPAREN")
-        val args = if (lookahead.kind != "RPAREN") parseExpList() else List()
-        eat("RPAREN")
-        parseSuffixes(FunctionCallExp(FunctionCall(prefix, None, args)))
-
-      case "COLON" =>
-        eat("COLON")
-        val method = eat("NAME").value
-        eat("LPAREN")
-        val args = if (lookahead.kind != "RPAREN") parseExpList() else List()
-        eat("RPAREN")
-        parseSuffixes(FunctionCallExp(FunctionCall(prefix, Some(method), args)))
-
-      case "LBRACE" =>
-        // table constructor as argument
-        val table = parseTableConstructor()
-        parseSuffixes(FunctionCallExp(FunctionCall(prefix, None, List(table))))
-
-      case "STRING" =>
-        // string literal as argument
-        val str = eat("STRING").value
-        parseSuffixes(FunctionCallExp(FunctionCall(prefix, None, List(LiteralString(str)))))
-
-      case _ =>
-        prefix
     }
   }
 
@@ -596,7 +568,6 @@ class Parser() {
    * ifstat ::= 'if' exp 'then' block {'elseif' exp 'then' block} ['else' block] 'end'
    */
   def parseIf(): IfStat = {
-    // println("parseIf")
     eat("IF")
     val cond = parseExp()
     eat("THEN")
@@ -604,7 +575,6 @@ class Parser() {
 
     val elseifs = ListBuffer[ElseIf]()
     while (lookahead != null && lookahead.kind == "ELSEIF") {
-      // println("elseif branch")
       eat("ELSEIF")
       val c = parseExp()
       eat("THEN")
@@ -622,7 +592,6 @@ class Parser() {
   }
 
   def parseWhile(): WhileStat = {
-    // println("while")
     eat("WHILE")
     val cond = parseExp()
     eat("DO")
@@ -642,13 +611,11 @@ class Parser() {
    * Distinguishes by checking for '=' after first Name
    */
   def parseFor(): Stat = {
-    // println("parseFor")
     eat("FOR")
     val name = eat("NAME").value
 
     if (lookahead.kind == "ASSIGN") {
       // numeric for: for i = 1, 10 do
-      // println("numeric for")
       eat("ASSIGN")
       val start = parseExp()
       eat("COMMA")
@@ -663,7 +630,6 @@ class Parser() {
       ForNumStat(name, start, end, step, block)
     } else {
       // generic for loop
-      // println("generic for")
       val names = ListBuffer(name)
       while (lookahead != null && lookahead.kind == "COMMA") {
         eat("COMMA")
@@ -679,7 +645,6 @@ class Parser() {
   }
 
   def parseFunction(): FunctionStat = {
-    // println("func")
     eat("FUNCTION")
     val funcName = parseFuncName()
     val body = parseFuncBody()
@@ -687,7 +652,6 @@ class Parser() {
   }
 
   def parseFuncName(): FuncName = {
-    // println("funcname")
     val names = ListBuffer(eat("NAME").value)
     while (lookahead != null && lookahead.kind == "DOT") {
       eat("DOT")
@@ -735,7 +699,6 @@ class Parser() {
   }
 
   def parseLocal(): Stat = {
-    // println("local")
     eat("LOCAL")
     if (lookahead != null && lookahead.kind == "FUNCTION") {
       eat("FUNCTION")
@@ -757,7 +720,6 @@ class Parser() {
   }
 
   def parseDo(): DoStat = {
-    // println("do block")
     eat("DO")
     val block = parseBlock()
     eat("END")
@@ -781,7 +743,6 @@ class Parser() {
    * fieldsep ::= ',' | ';'
    */
   def parseTableConstructor(): TableConstructor = {
-    // println("table")
     eat("LBRACE")
     val fields = ListBuffer[Field]()
     while (lookahead != null && lookahead.kind != "RBRACE") {
@@ -792,7 +753,6 @@ class Parser() {
       }
     }
     eat("RBRACE")
-    // println("table fields " + fields.size)
     TableConstructor(fields.toList)
   }
 
@@ -803,9 +763,7 @@ class Parser() {
    * field ::= '[' exp ']' '=' exp | Name '=' exp | exp
    */
   def parseField(): Field = {
-    // println("field")
     if (lookahead.kind == "LBRACKET") {
-      // bracket key field
       eat("LBRACKET")
       val key = parseExp()
       eat("RBRACKET")
@@ -829,10 +787,9 @@ class Parser() {
   }
 
   /**
-   * Helper function to consume tokens. If the token is not what we expect, we throw an error.
+   * Eats a token if it matches expected type then advances the lookahead
    *
-   * Consumes token if it matches expected type, advances lookahead
-   * Throws exception on mismatch (syntax error)
+   * If the lookahead token is not what we expect, we throw an error.
    */
   def eat(tokenType: String): Token = {
     val token = lookahead

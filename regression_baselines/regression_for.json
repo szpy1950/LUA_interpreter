@@ -1,0 +1,128 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "sum"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "Numeral",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "$type": "ForNumStat",
+        "name": "i",
+        "start": {
+          "$type": "Numeral",
+          "value": "1"
+        },
+        "end": {
+          "$type": "Numeral",
+          "value": "5"
+        },
+        "step": null,
+        "block": {
+          "stats": [
+            {
+              "$type": "AssignStat",
+              "varlist": [
+                {
+                  "$type": "NameVar",
+                  "name": "sum"
+                }
+              ],
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "sum"
+                    }
+                  },
+                  "op": "+",
+                  "right": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "i"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "product"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "Numeral",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "$type": "ForNumStat",
+        "name": "i",
+        "start": {
+          "$type": "Numeral",
+          "value": "1"
+        },
+        "end": {
+          "$type": "Numeral",
+          "value": "4"
+        },
+        "step": {
+          "$type": "Numeral",
+          "value": "1"
+        },
+        "block": {
+          "stats": [
+            {
+              "$type": "AssignStat",
+              "varlist": [
+                {
+                  "$type": "NameVar",
+                  "name": "product"
+                }
+              ],
+              "explist": [
+                {
+                  "$type": "BinopExp",
+                  "left": {
+                    "$type": "VarExp",
+                    "v": {
+                      "$type": "NameVar",
+                      "name": "product"
+                    }
+                  },
+                  "op": "*",
+                  "right": {
+                    "$type": "Numeral",
+                    "value": "2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -639,37 +639,4 @@ class TokenizerTest extends AnyFunSuite {
     assert(tokens(4).kind == "RPAREN")
   }
 
-  // ============================================================================
-  // FILE TESTS (regression)
-  // ============================================================================
-
-  test("file: test_if.lua") {
-    val tokens = tokenizeFile("lua_programs/test_if.lua")
-    assert(tokens(0).kind == "NAME")
-    assert(tokens(1).kind == "ASSIGN")
-    assert(tokens(2).kind == "NUMBER")
-    assert(tokens(3).kind == "IF")
-  }
-
-  test("file: test_while.lua") {
-    val tokens = tokenizeFile("lua_programs/test_while.lua")
-    assert(tokens(0).kind == "NAME")
-    assert(tokens(3).kind == "WHILE")
-  }
-
-  test("file: test_function.lua") {
-    val tokens = tokenizeFile("lua_programs/test_function.lua")
-    assert(tokens(0).kind == "FUNCTION")
-  }
-
-  test("file: test_table.lua") {
-    val tokens = tokenizeFile("lua_programs/test_table.lua")
-    assert(tokens(0).kind == "NAME")
-    assert(tokens(2).kind == "LBRACE")
-  }
-
-  test("file: test_for.lua") {
-    val tokens = tokenizeFile("lua_programs/test_for.lua")
-    assert(tokens(0).kind == "FOR")
-  }
 }

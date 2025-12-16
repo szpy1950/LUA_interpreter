@@ -1,0 +1,292 @@
+{
+  "block": {
+    "stats": [
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "a"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "Numeral",
+              "value": "10"
+            },
+            "op": "+",
+            "right": {
+              "$type": "BinopExp",
+              "left": {
+                "$type": "Numeral",
+                "value": "5"
+              },
+              "op": "*",
+              "right": {
+                "$type": "Numeral",
+                "value": "2"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "b"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "ParenExp",
+              "exp": {
+                "$type": "BinopExp",
+                "left": {
+                  "$type": "Numeral",
+                  "value": "10"
+                },
+                "op": "+",
+                "right": {
+                  "$type": "Numeral",
+                  "value": "5"
+                }
+              }
+            },
+            "op": "*",
+            "right": {
+              "$type": "Numeral",
+              "value": "2"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "c"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "Numeral",
+              "value": "2"
+            },
+            "op": "^",
+            "right": {
+              "$type": "Numeral",
+              "value": "3"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "d"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "Numeral",
+              "value": "17"
+            },
+            "op": "//",
+            "right": {
+              "$type": "Numeral",
+              "value": "5"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "e"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "Numeral",
+              "value": "17"
+            },
+            "op": "%",
+            "right": {
+              "$type": "Numeral",
+              "value": "5"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "s"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "LiteralString",
+              "value": "hello"
+            },
+            "op": "..",
+            "right": {
+              "$type": "BinopExp",
+              "left": {
+                "$type": "LiteralString",
+                "value": " "
+              },
+              "op": "..",
+              "right": {
+                "$type": "LiteralString",
+                "value": "world"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "len"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "UnopExp",
+            "op": "#",
+            "exp": {
+              "$type": "VarExp",
+              "v": {
+                "$type": "NameVar",
+                "name": "s"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "t"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "TrueExp"
+            },
+            "op": "and",
+            "right": {
+              "$type": "FalseExp"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "f"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "TrueExp"
+            },
+            "op": "or",
+            "right": {
+              "$type": "FalseExp"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "n"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "UnopExp",
+            "op": "not",
+            "exp": {
+              "$type": "TrueExp"
+            }
+          }
+        ]
+      },
+      {
+        "$type": "AssignStat",
+        "varlist": [
+          {
+            "$type": "NameVar",
+            "name": "cmp"
+          }
+        ],
+        "explist": [
+          {
+            "$type": "BinopExp",
+            "left": {
+              "$type": "BinopExp",
+              "left": {
+                "$type": "Numeral",
+                "value": "5"
+              },
+              "op": "<",
+              "right": {
+                "$type": "Numeral",
+                "value": "10"
+              }
+            },
+            "op": "and",
+            "right": {
+              "$type": "BinopExp",
+              "left": {
+                "$type": "Numeral",
+                "value": "10"
+              },
+              "op": ">=",
+              "right": {
+                "$type": "Numeral",
+                "value": "10"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

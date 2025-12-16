@@ -1,9 +1,11 @@
-// created and verified with the assistance from Claude AI
-
 /**
- * This file defines the nodes of the Abstract Syntax Tree
- * The parser makes this tree from the source code and the evaluator uses it
- * "derives ReadWriter" is for upickle JSON so it can be saved or exported the AST
+ * Sources:
+ * Based on the Tutorial "Building a Parser from scratch" youtube video series:
+ * https://www.youtube.com/watch?v=4m7ubrdbWQU
+ * by Dmitry Soshnikov
+ * modified and adapted for LUA
+ * Parts created and verified with the assistance from Claude AI and ChatGPT
+ *
  */
 
 import upickle.default.*
@@ -107,6 +109,7 @@ case class DotVar(prefix: Exp, name: String) extends Var  // tbl.key (sugar for 
 
 /**
  * Expressions are things that produce a value when evaluated
+ * 
  * exp ::= nil | false | true | Numeral | LiteralString | ‘...’ | functiondef |
  *        prefixexp | tableconstructor | exp binop exp | unop exp
  */
@@ -127,6 +130,7 @@ case class UnopExp(op: String, exp: Exp) extends Exp
 
 /**
  * Table constructor fields
+ *
  * field ::=  [ exp ] = exp | Name = exp | exp
  */
 sealed trait Field derives ReadWriter
