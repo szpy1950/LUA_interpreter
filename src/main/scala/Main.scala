@@ -1,4 +1,6 @@
 /**
+ * SPDX-License-Identifier: MIT
+ *
  * Sources:
  *
  * Based on the Tutorial "Building a Parser from scratch" Youtube video series:

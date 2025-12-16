@@ -8,7 +8,7 @@ sbt "run path/to/file.lua"
 
 Example:
 ```bash
-sbt "run lua_programs/hello.lua"
+sbt "run lua_programs/add2.lua"
 ```
 
 ## Build Executable

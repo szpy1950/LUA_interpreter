@@ -1,11 +1,12 @@
 /**
+ * SPDX-License-Identifier: MIT
+ *
  * Sources:
  * Based on the Tutorial "Building a Parser from scratch" youtube video series:
  * https://www.youtube.com/watch?v=4m7ubrdbWQU
  * by Dmitry Soshnikov
  * modified and adapted for LUA
  * Parts created and verified with the assistance from Claude AI and ChatGPT
- *
  */
 
 import upickle.default.*

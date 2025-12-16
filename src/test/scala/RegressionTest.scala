@@ -1,4 +1,8 @@
-// created with the assistance from Claude AI
+/**
+ * SPDX-License-Identifier: MIT
+ * Created with the assistance from Claude AI
+ */
+
 
 import org.scalatest.funsuite.AnyFunSuite
 import upickle.default.*

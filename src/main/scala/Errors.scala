@@ -1,4 +1,5 @@
 // Created with the assisstance from Claude AI
+/** SPDX-License-Identifier: MIT */
 
 /**
  * Error hierarchy for the Lua interpreter

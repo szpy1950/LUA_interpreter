@@ -93,11 +93,5 @@ Coverage report generated in `target/scala-*/scoverage-report/index.html`.
 
 Regression baselines in `regression_baselines/`, test programs in `lua_regression_tests/`.
 
-## Code Style
-
-- Function names match grammar rules when possible
-- Comments show the BNF rule being implemented
-- Use `ListBuffer` for building lists, convert to `List` at the end
-
 ---
 <sub>Documentation partially written with assistance from Claude AI.</sub>
